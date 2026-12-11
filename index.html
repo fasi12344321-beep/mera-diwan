@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<title>Mera Diwan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a6d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=Noto+Nastaliq+Urdu&display=swap">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#1b2a41;--mute:#5b6b80;--line:#d5dde7;--acc:#1f7a6d;--onacc:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101820;--card:#18232f;--ink:#e6ecf2;--mute:#93a3b5;--line:#2a3a4b;--acc:#5cc4b0;--onacc:#0b1a17}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101820;--card:#18232f;--ink:#e6ecf2;--mute:#93a3b5;--line:#2a3a4b;--acc:#5cc4b0;--onacc:#0b1a17}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lora,Georgia,"Noto Nastaliq Urdu",serif;-webkit-tap-highlight-color:transparent}
+.app{max-width:560px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom,0px))}
+h1{font-size:26px;margin:8px 0 2px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+textarea{min-height:110px;resize:vertical;line-height:1.7}
+.sh{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px;cursor:pointer;display:flex;gap:14px;align-items:center}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--onacc);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:18px}
+.sh h3{margin:0;font-size:18px}
+.sh p{margin:2px 0 0;color:var(--mute);font-size:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+.read{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 20px;margin-top:8px}
+.read h2{margin:0 0 10px;font-size:24px}
+.read .t{white-space:pre-line;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer}
+button.main{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--mute)}
+nav button.on{color:var(--acc);font-weight:600;box-shadow:inset 0 3px 0 var(--acc)}
+.msg{color:var(--acc);margin:6px 0;min-height:22px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<nav>
+  <button id="t-home">Shayar</button>
+  <button id="t-new">Shayar jodo</button>
+</nav>
+<script>
+var list=[],tab="home",openId=null,q="";
+function load(){try{var v=localStorage.getItem("dwn_shayar");return v?JSON.parse(v):[]}catch(e){return[]}}
+function save(){try{localStorage.setItem("dwn_shayar",JSON.stringify(list))}catch(e){}}
+list=load();
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function find(id){return list.filter(function(p){return p.id===id})[0]}
+function filt(){var s=q.trim().toLowerCase();return list.filter(function(p){return !s||(p.name+" "+(p.bio||"")).toLowerCase().indexOf(s)>-1})}
+function card(p){var ch=Array.from(p.name.trim())[0]||"?";return '<div class="sh" data-id="'+p.id+'"><div class="av">'+esc(ch.toUpperCase())+'</div><div><h3 dir="auto">'+esc(p.name)+'</h3>'+(p.bio?'<p dir="auto">'+esc(p.bio)+'</p>':'')+'</div></div>'}
+function cards(items){
+  if(!list.length)return '<div class="empty">Abhi koi shayar nahi hai. Neeche Shayar jodo dabao aur pehla naam likho.</div>';
+  return items.length?items.map(card).join(""):'<div class="empty">Koi shayar nahi mila</div>'}
+function msg(m){var e=document.getElementById("msg");if(e)e.textContent=m}
+function bind(){var c=document.querySelectorAll(".sh");for(var i=0;i<c.length;i++){c[i].onclick=function(){openId=this.getAttribute("data-id");render();window.scrollTo(0,0)}}}
+function render(){
+  var a=document.getElementById("app"),h="";
+  document.getElementById("t-home").className=(tab==="home"&&!openId)?"on":"";
+  document.getElementById("t-new").className=(tab==="new"&&!openId)?"on":"";
+  if(openId){
+    var p=find(openId);if(!p){openId=null;return render()}
+    h='<button id="back">Wapas</button><div class="read"><h2 dir="auto">'+esc(p.name)+'</h2><div class="t" dir="auto">'+esc(p.bio||"Abhi koi parichay nahi likha.")+'</div><div class="row"><button id="del">Delete</button></div></div>';
+  }else if(tab==="home"){
+    h='<h1>Mera Diwan</h1><p class="sub">Aapke shayar ('+list.length+')</p>'+(list.length>3?'<input id="q" type="search" placeholder="Shayar dhoondho" value="'+esc(q)+'" dir="auto">':'')+'<div id="lst">'+cards(filt())+'</div>';
+  }else{
+    h='<h1>Shayar jodo</h1><p class="sub">Ye sirf aapke phone mein save hota hai</p><input id="nn" placeholder="Shayar ka naam" dir="auto"><textarea id="nb" placeholder="Chhota sa parichay (zaroori nahi)" dir="auto"></textarea><button class="main" id="sv">Save karo</button><div class="msg" id="msg"></div>';
+  }
+  a.innerHTML=h;bind();
+  var qi=document.getElementById("q");
+  if(qi)qi.oninput=function(e){q=e.target.value;document.getElementById("lst").innerHTML=cards(filt());bind()};
+  if(openId){
+    document.getElementById("back").onclick=function(){openId=null;render()};
+    var d=document.getElementById("del"),sure=false;
+    d.onclick=function(){if(!sure){sure=true;d.textContent="Pakka delete karna hai?";return}
+      list=list.filter(function(x){return x.id!==openId});save();openId=null;render()};
+  }else if(tab==="new"){
+    document.getElementById("sv").onclick=function(){
+      var n=document.getElementById("nn").value.trim(),b=document.getElementById("nb").value.trim();
+      if(!n){msg("Shayar ka naam likho");return}
+      list.unshift({id:"u"+Date.now(),name:n,bio:b});save();q="";tab="home";render()};
+  }
+}
+document.getElementById("t-home").onclick=function(){tab="home";openId=null;render();window.scrollTo(0,0)};
+document.getElementById("t-new").onclick=function(){tab="new";openId=null;render();window.scrollTo(0,0)};
+render();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
